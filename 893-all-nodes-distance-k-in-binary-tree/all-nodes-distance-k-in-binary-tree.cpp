@@ -1,74 +1,76 @@
-/**
- * Definition for a binary tree node.
- * struct TreeNode {
- *     int val;
- *     TreeNode *left;
- *     TreeNode *right;
- *     TreeNode(int x) : val(x), left(NULL), right(NULL) {}
- * };
- */
+
 class Solution {
 public:
     vector<int> distanceK(TreeNode* root, TreeNode* target, int k) {
-        unordered_map<TreeNode*,TreeNode*> mpp;
-        queue<TreeNode*>qu;
-        mpp[root] = NULL;
+
+        unordered_map<TreeNode*, TreeNode*> mpp;
+
+        vector<int> ans;
+        queue<TreeNode*> qu;
+
         qu.push(root);
-        while(!qu.empty()){
-            TreeNode* p = qu.front();
+        mpp[root] = NULL;
+
+        // Step 1: Build parent mapping
+        while(!qu.empty()) {
+
+            TreeNode* top = qu.front();
             qu.pop();
-            if( p->left != NULL){
-                mpp[p->left] = p;
-                qu.push(p->left);
+
+            if(top->left) {
+                mpp[top->left] = top;
+                qu.push(top->left);
             }
-            if(p->right != NULL){
-                mpp[p->right] = p;
-                qu.push(p->right);
+
+            if(top->right) {
+                mpp[top->right] = top;
+                qu.push(top->right);
             }
         }
 
-        //bfs from target
+        // Step 2: BFS from target
+        unordered_set<TreeNode*> st;
 
-        vector<int> ans;
-        unordered_set<TreeNode*> visited;
-        visited.insert(target);
+        queue<pair<TreeNode*, int>> qu2;
 
-        qu.push(target);
-        int distance = 0;
-        while(!qu.empty()){
+        qu2.push({target, 0});
+        st.insert(target);
 
-            int size = qu.size();
+        while(!qu2.empty()) {
 
-            if(distance == k){
-                while(!qu.empty()){
-                    ans.push_back(qu.front()->val);
-                    qu.pop();
+            int size = qu2.size();
+
+            for(int i = 0; i < size; i++) {
+
+                auto p = qu2.front();
+                qu2.pop();
+
+                TreeNode* temp = p.first;
+                int level = p.second;
+
+                if(level == k) {
+                    ans.push_back(temp->val);
+                    continue;
                 }
-                return ans;
+
+                // Left child
+                if(temp->left && !st.count(temp->left)) {
+                    qu2.push({temp->left, level + 1});
+                    st.insert(temp->left);
+                }
+
+                // Right child
+                if(temp->right && !st.count(temp->right)) {
+                    qu2.push({temp->right, level + 1});
+                    st.insert(temp->right);
+                }
+
+                // Parent
+                if(mpp[temp] && !st.count(mpp[temp])) {
+                    qu2.push({mpp[temp], level + 1});
+                    st.insert(mpp[temp]);
+                }
             }
-
-            for(int i=0 ; i<size ; i++){
-                TreeNode* node = qu.front();
-                qu.pop();
-
-                if(node->left != NULL && !visited.count(node->left)){
-                    qu.push(node->left);
-                    visited.insert(node->left);
-                    
-                }
-                if(node->right != NULL && !visited.count(node->right)){
-                    qu.push(node->right);
-                    visited.insert(node->right);
-                    
-                }
-                if(mpp[node] != NULL && !visited.count(mpp[node])){
-                    qu.push(mpp[node]);
-                    visited.insert(mpp[node]);
-                    
-                }
-            }
-
-            distance++;
         }
 
         return ans;
